@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Filmes Cadastrados</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="page listagem">
+  <header class="site-header">
+    <div class="brand">CineHub</div>
+    <nav class="nav">
+      <a class="nav-link" href="index.html">Home</a>
+      <a class="nav-link" href="cadastro.html">Cadastro</a>
+      <a class="nav-link" href="filmes.html">Filmes</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="title-block">
+      <h1>Filmes cadastrados</h1>
+      <p>Lista atualizada diretamente da API local.</p>
+    </section>
+
+    <section class="card">
+      <div class="toolbar">
+        <input id="search" type="text" placeholder="Buscar por nome ou categoria" />
+        <button id="refresh" class="btn ghost" type="button">Atualizar</button>
+      </div>
+      <div class="table-wrapper">
+        <table class="table" aria-describedby="status">
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Ano</th>
+              <th>Categoria</th>
+              <th>Sinopse</th>
+              <th>Preco</th>
+            </tr>
+          </thead>
+          <tbody id="movies-body"></tbody>
+        </table>
+      </div>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Endpoint consumido: GET /</p>
+  </footer>
+
+  <script>
+    const apiBase = 'http://localhost:3000';
+    const tableBody = document.getElementById('movies-body');
+    const status = document.getElementById('status');
+    const searchInput = document.getElementById('search');
+    const refreshButton = document.getElementById('refresh');
+
+    let allMovies = [];
+
+    const formatCurrency = (value) => {
+      if (Number.isNaN(value)) return '-';
+      return `R$ ${value.toFixed(2)}`.replace('.', ',');
+    };
+
+    const renderMovies = (movies) => {
+      tableBody.innerHTML = '';
+
+      if (!movies.length) {
+        tableBody.innerHTML = '<tr><td colspan="5" class="empty">Nenhum filme cadastrado.</td></tr>';
+        return;
+      }
+
+      const rows = movies.map((movie) => {
+        return `
+          <tr>
+            <td>${movie.nome || '-'}</td>
+            <td>${movie.ano || '-'}</td>
+            <td>${movie.categoria || '-'}</td>
+            <td class="sinopse">${movie.sinopse || '-'}</td>
+            <td>${formatCurrency(Number(movie.preco))}</td>
+          </tr>
+        `;
+      }).join('');
+
+      tableBody.innerHTML = rows;
+    };
+
+    const updateStatus = (message, type = '') => {
+      status.textContent = message;
+      status.className = `status ${type}`.trim();
+    };
+
+    const loadMovies = async () => {
+      updateStatus('Carregando...');
+
+      try {
+        const response = await fetch(`${apiBase}/`);
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || 'Erro ao carregar');
+        }
+
+        allMovies = data.movies || [];
+        renderMovies(allMovies);
+        updateStatus(`${allMovies.length} filme(s) carregado(s).`, 'success');
+      } catch (error) {
+        updateStatus(error.message, 'error');
+        renderMovies([]);
+      }
+    };
+
+    const filterMovies = () => {
+      const query = searchInput.value.trim().toLowerCase();
+      if (!query) {
+        renderMovies(allMovies);
+        return;
+      }
+      const filtered = allMovies.filter((movie) => {
+        return `${movie.nome || ''} ${movie.categoria || ''}`.toLowerCase().includes(query);
+      });
+      renderMovies(filtered);
+    };
+
+    searchInput.addEventListener('input', filterMovies);
+    refreshButton.addEventListener('click', loadMovies);
+
+    loadMovies();
+  </script>
+</body>
+</html>
